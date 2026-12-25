@@ -137,7 +137,8 @@ template <class T> T * toBigEndian(T & table)
     bigEndian->m_nameHeader.count = be::swap<uint16>(table.m_nameHeader.count);
     bigEndian->m_nameHeader.string_offset = be::swap<uint16>(table.m_nameHeader.string_offset);
 
-    for (uint16 i = 0; i < table.m_nameHeader.count; i++)
+    // The first record is in the header, the others follow it.
+    for (uint16 i = 0; i + 1 < table.m_nameHeader.count; i++)
     {
         bigEndian->m_records[i].platform_id = be::swap<uint16>(table.m_records[i].platform_id);
         bigEndian->m_records[i].platform_specific_id = be::swap<uint16>(table.m_records[i].platform_specific_id);
@@ -164,9 +165,10 @@ template <class T> T * toBigEndian1(T & table)
     bigEndian->m_langTagCount = be::swap<uint16>(table.m_langTagCount);
     for (size_t i = 0; i < table.m_langTagCount; i++)
     {
-        bigEndian->m_languages[i] = be::swap<uint16>(table.m_languages[i]);
-        bigEndian->m_languages[i] = be::swap<uint16>(table.m_languages[i]);
+        bigEndian->m_languages[i].length = be::swap<uint16>(table.m_languages[i].length);
+        bigEndian->m_languages[i].offset = be::swap<uint16>(table.m_languages[i].offset);
     }
+    return bigEndian;
 }
 
 int main(int, char **)
@@ -191,7 +193,7 @@ int main(int, char **)
     testLangId(testAData, sizeof(NameTestA), "en-GB-Cockney", 0x809);
     free(testAData);
 
-    struct NameTestB* testBData = toBigEndian<struct NameTestB>(testB);
+    struct NameTestB* testBData = toBigEndian1<struct NameTestB>(testB);
     testLangId(testBData, sizeof(NameTestB), "en-US", 0x409);
     testLangId(testBData, sizeof(NameTestB), "en-GB", 0x809);
     testLangId(testBData, sizeof(NameTestB), "ksw-MM", 0x8000);
